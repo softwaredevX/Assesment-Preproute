@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+
+body {
+  margin: 0;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.rich-text-editor:empty::before {
+  content: attr(data-placeholder);
+  color: #bcc4d6;
+  pointer-events: none;
+}
