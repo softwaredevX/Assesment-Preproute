@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { Controller, useFieldArray, useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import MainLayout from '../../components/layout/MainLayout'
@@ -34,6 +34,8 @@ import deleteIcon from '../../assets/delete.png'
 import TestCard from '../../components/dashboard/TestCard'
 import RichTextEditor, { getPlainTextFromHtml } from '../../components/RichTextEditor'
 import LiveUntilPanel from './LiveUntilPanel'
+import { downloadMcqCsvTemplate, parseMcqCsvFile } from './mcqCsv.utils'
+import { normalizeQuestionDifficulty } from './testEdit.utils'
 
 type McqOption = {
   id: string
@@ -212,6 +214,8 @@ function QuestionCreation() {
   const [isQuestionPanelCollapsed, setIsQuestionPanelCollapsed] = useState(false)
   const [showExitConfirm, setShowExitConfirm] = useState(false)
   const [isExiting, setIsExiting] = useState(false)
+  const [isBulkUploading, setIsBulkUploading] = useState(false)
+  const csvInputRef = useRef<HTMLInputElement>(null)
 
   const {
     register,
@@ -385,6 +389,14 @@ function QuestionCreation() {
     })
   }
 
+  const handleCsvDownload = () => {
+    downloadMcqCsvTemplate()
+  }
+
+  const handleMcqUploadClick = () => {
+    csvInputRef.current?.click()
+  }
+
   const resetQuestionCreationSection = () => {
     setCurrentQuestion(1)
     setShowPublishPanel(false)
@@ -494,6 +506,57 @@ function QuestionCreation() {
     const questionIds = await questionService.createBulkFromDrafts(mergedDrafts, requiredCount)
     dispatch(setQuestionIds(mapQuestionIdsByNumber(mergedDrafts, questionIds)))
     return questionIds
+  }
+
+  const handleCsvUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+
+    if (!file) return
+
+    setSubmitError('')
+    setSubmitSuccess('')
+    setIsBulkUploading(true)
+
+    try {
+      const result = await parseMcqCsvFile(file, {
+        testId: test.id,
+        subjectId: test.subject,
+        defaultTopicId: test.topics?.[0] ?? '',
+        defaultSubTopicId: test.sub_topics?.[0] ?? '',
+        defaultDifficulty: normalizeQuestionDifficulty(test.difficulty),
+        topicOptions,
+        subTopicOptions,
+        maxQuestions: totalQuestions,
+      })
+
+      const mergedDrafts = { ...drafts, ...result.drafts }
+
+      Object.entries(result.drafts).forEach(([questionNumber, draft]) => {
+        dispatch(upsertDraft({ questionNumber: Number(questionNumber), draft }))
+      })
+
+      if (result.importedCount === totalQuestions) {
+        const questionIds = await submitBulkQuestions(mergedDrafts)
+        if (!questionIds) return
+
+        setCurrentQuestion(1)
+        resetQuestionCreationSection()
+        return
+      }
+
+      setCurrentQuestion(1)
+      setSubmitSuccess(
+        result.warning ??
+          `Imported ${result.importedCount} question${result.importedCount === 1 ? '' : 's'} from CSV. Complete all ${totalQuestions} questions to save via bulk upload.`,
+      )
+    } catch (error) {
+      setSubmitError(
+        formatApiError(error, 'Unable to upload questions from CSV. Please try again.'),
+      )
+    } finally {
+      setIsBulkUploading(false)
+    }
   }
 
   const persistEditedQuestion = async (draft: McqQuestionDraft) => {
@@ -842,6 +905,13 @@ function QuestionCreation() {
             />
           ) : (
             <form onSubmit={handleSubmit(onNext)} noValidate className="space-y-4">
+          <input
+            ref={csvInputRef}
+            type="file"
+            accept=".csv,text/csv"
+            className="hidden"
+            onChange={(event) => void handleCsvUpload(event)}
+          />
           <section className="rounded-md border border-[#dbe1ee] bg-white p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h3 className="text-base font-semibold text-[#2f3643]">
@@ -850,13 +920,16 @@ function QuestionCreation() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  className="rounded-md border border-[#d9dfec] px-3 py-1.5 text-sm text-[#434d5f]"
+                  onClick={handleMcqUploadClick}
+                  disabled={isBulkUploading}
+                  className="rounded-md border border-[#d9dfec] px-3 py-1.5 text-sm text-[#434d5f] hover:bg-[#f8f9fc] disabled:opacity-70"
                 >
-                  + MCQ
+                  {isBulkUploading ? 'Uploading...' : '+ MCQ'}
                 </button>
                 <button
                   type="button"
-                  className="rounded-md border border-[#d9dfec] px-3 py-1.5 text-sm text-[#434d5f]"
+                  onClick={handleCsvDownload}
+                  className="rounded-md border border-[#d9dfec] px-3 py-1.5 text-sm text-[#434d5f] hover:bg-[#f8f9fc]"
                 >
                   CSV
                 </button>
