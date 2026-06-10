@@ -141,22 +141,26 @@ function TestCard({ test, onEdit, onDelete }: TestCardProps) {
           {formatType(test.type)}
         </span>
         <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onEdit?.(test)}
-            className="transition-opacity hover:opacity-80"
-            aria-label={`Edit ${test.name}`}
-          >
-            <img src={editIcon} alt="" aria-hidden className="h-[18px] w-[18px]" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onDelete?.(test)}
-            className="transition-opacity hover:opacity-80"
-            aria-label={`Delete ${test.name}`}
-          >
-            <img src={deleteIcon} alt="" aria-hidden className="h-[18px] w-[18px]" />
-          </button>
+          {onEdit && (
+            <button
+              type="button"
+              onClick={() => onEdit(test)}
+              className="transition-opacity hover:opacity-80"
+              aria-label={`Edit ${test.name}`}
+            >
+              <img src={editIcon} alt="" aria-hidden className="h-[18px] w-[18px]" />
+            </button>
+          )}
+          {onDelete && (
+            <button
+              type="button"
+              onClick={() => onDelete(test)}
+              className="transition-opacity hover:opacity-80"
+              aria-label={`Delete ${test.name}`}
+            >
+              <img src={deleteIcon} alt="" aria-hidden className="h-[18px] w-[18px]" />
+            </button>
+          )}
         </div>
       </div>
 

@@ -30,7 +30,6 @@ import {
 import type { PublishSettingsDraft } from '../../redux/types/testCreation.types'
 import type { McqQuestionDraft } from '../../redux/types/question.types'
 import type { CreatedTest } from './test.types'
-import deleteIcon from '../../assets/delete.png'
 import TestCard from '../../components/dashboard/TestCard'
 import RichTextEditor, { getPlainTextFromHtml } from '../../components/RichTextEditor'
 import LiveUntilPanel from './LiveUntilPanel'
@@ -223,7 +222,6 @@ function QuestionCreation() {
     control,
     reset,
     getValues,
-    setValue,
   } = useForm<QuestionFormValues>({
     defaultValues: createEmptyQuestionFormValues(
       test?.difficulty ?? 'easy',
@@ -232,7 +230,7 @@ function QuestionCreation() {
     ),
   })
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append } = useFieldArray({
     control,
     name: 'options',
     keyName: '_fieldId',
@@ -363,16 +361,6 @@ function QuestionCreation() {
 
   const handleArrowNext = () => {
     if (currentQuestion < totalQuestions) setCurrentQuestion((prev) => prev + 1)
-  }
-
-  const removeOption = (id: string) => {
-    const optionIndex = fields.findIndex((option) => option.id === id)
-    if (optionIndex < 0) return
-
-    remove(optionIndex)
-    if (getValues('correctOptionId') === id) {
-      setValue('correctOptionId', '')
-    }
   }
 
   const addOption = () => {
@@ -938,10 +926,9 @@ function QuestionCreation() {
 
             <button
               type="button"
-              className="mb-3 flex items-center gap-1.5 text-sm text-red-500"
+              className="mb-3 text-sm text-red-500"
               onClick={clearQuestionEditor}
             >
-              <img src={deleteIcon} alt="" aria-hidden className="h-4 w-4" />
               Delete All Edits
             </button>
 
@@ -980,14 +967,6 @@ function QuestionCreation() {
                     {...register(`options.${index}.text` as const)}
                     className="h-11 flex-1 rounded-md border border-[#d9dfec] px-3 text-sm outline-none focus:border-[#7f9eff] focus:ring-2 focus:ring-[#7f9eff]/20"
                   />
-                  <button
-                    type="button"
-                    onClick={() => removeOption(option.id)}
-                    className="transition-opacity hover:opacity-80"
-                    aria-label="Remove option"
-                  >
-                    <img src={deleteIcon} alt="" aria-hidden className="h-4 w-4" />
-                  </button>
                 </div>
               ))}
             </div>
@@ -1001,17 +980,7 @@ function QuestionCreation() {
           </section>
 
           <section className="rounded-md border border-[#dbe1ee] bg-white p-5">
-            <div className="mb-2 flex items-center justify-between">
-              <p className="text-sm font-semibold text-[#434d5f]">Add Solution</p>
-              <button
-                type="button"
-                onClick={() => setValue('solution', '')}
-                className="transition-opacity hover:opacity-80"
-                aria-label="Clear solution"
-              >
-                <img src={deleteIcon} alt="" aria-hidden className="h-4 w-4" />
-              </button>
-            </div>
+            <p className="mb-2 text-sm font-semibold text-[#434d5f]">Add Solution</p>
             <textarea
               placeholder="Type here"
               rows={4}
